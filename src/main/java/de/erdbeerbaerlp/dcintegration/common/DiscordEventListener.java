@@ -152,6 +152,44 @@ class DiscordEventListener implements EventListener {
     }
 
     @NotNull
+    public static Component embedTag(MessageEmbed e) {
+        Component hover = Component.empty();
+        boolean first = true;
+        if (e.getAuthor() != null && e.getAuthor().getName() != null && !e.getAuthor().getName().trim().isEmpty()) {
+            hover = ComponentUtils.append(hover, Component.text(e.getAuthor().getName()).decorate(TextDecoration.BOLD).decorate(TextDecoration.ITALIC));
+            first = false;
+        }
+        if (e.getTitle() != null && !e.getTitle().trim().isEmpty()) {
+            hover = ComponentUtils.append(hover, Component.text((first ? "" : "\n") + e.getTitle()).decorate(TextDecoration.BOLD));
+            first = false;
+        }
+        if (e.getDescription() != null && !e.getDescription().trim().isEmpty()) {
+            hover = ComponentUtils.append(hover, Component.text((first ? "" : "\n") + e.getDescription()));
+            first = false;
+        }
+        for (MessageEmbed.Field f : e.getFields()) {
+            final String name = f.getName() == null ? "" : f.getName().trim();
+            final String value = f.getValue() == null ? "" : f.getValue().trim();
+            if (name.isEmpty() && value.isEmpty()) continue;
+            hover = ComponentUtils.append(hover, Component.text(first ? "" : "\n"));
+            if (!name.isEmpty()) hover = ComponentUtils.append(hover, Component.text(name + (value.isEmpty() ? "" : ": ")).decorate(TextDecoration.BOLD));
+            if (!value.isEmpty()) hover = ComponentUtils.append(hover, Component.text(value));
+            first = false;
+        }
+        if (e.getFooter() != null && e.getFooter().getText() != null && !e.getFooter().getText().trim().isEmpty()) {
+            hover = ComponentUtils.append(hover, Component.text((first ? "" : "\n") + e.getFooter().getText()).color(TextColor.color(0xAAAAAA)));
+            first = false;
+        }
+        final String image = e.getImage() != null && e.getImage().getUrl() != null && !e.getImage().getUrl().isEmpty() ? e.getImage().getUrl() : null;
+        if (image != null) {
+            hover = ComponentUtils.append(hover, Component.text((first ? "" : "\n") + Localization.instance().embedImage + ": " + image).color(TextColor.color(0xAAAAAA)));
+        }
+        final String link = e.getUrl() != null && !e.getUrl().isEmpty() ? e.getUrl() : image;
+        Component tag = Component.text("[" + Localization.instance().embed + "]").color(TextColors.DISCORD_BLURPLE).hoverEvent(HoverEvent.showText(hover));
+        if (link != null && (link.startsWith("https://") || link.startsWith("http://"))) tag = tag.clickEvent(ClickEvent.openUrl(link));
+        return tag;
+    }
+
     private static Component getAttachmentComp(MessageReceivedEvent ev, List<MessageEmbed> embeds) {
         Component attachmentComponent = Component.empty();
         if (!ev.getMessage().getAttachments().isEmpty()) {
@@ -165,42 +203,8 @@ class DiscordEventListener implements EventListener {
         // Each embed is one short [Embed] tag: hover shows its contents, click opens its link (or image)
         for (MessageEmbed e : embeds) {
             if (e.isEmpty()) continue;
-            Component hover = Component.empty();
-            boolean first = true;
-            if (e.getAuthor() != null && e.getAuthor().getName() != null && !e.getAuthor().getName().trim().isEmpty()) {
-                hover = ComponentUtils.append(hover, Component.text(e.getAuthor().getName()).decorate(TextDecoration.BOLD).decorate(TextDecoration.ITALIC));
-                first = false;
-            }
-            if (e.getTitle() != null && !e.getTitle().trim().isEmpty()) {
-                hover = ComponentUtils.append(hover, Component.text((first ? "" : "\n") + e.getTitle()).decorate(TextDecoration.BOLD));
-                first = false;
-            }
-            if (e.getDescription() != null && !e.getDescription().trim().isEmpty()) {
-                hover = ComponentUtils.append(hover, Component.text((first ? "" : "\n") + e.getDescription()));
-                first = false;
-            }
-            for (MessageEmbed.Field f : e.getFields()) {
-                final String name = f.getName() == null ? "" : f.getName().trim();
-                final String value = f.getValue() == null ? "" : f.getValue().trim();
-                if (name.isEmpty() && value.isEmpty()) continue;
-                hover = ComponentUtils.append(hover, Component.text(first ? "" : "\n"));
-                if (!name.isEmpty()) hover = ComponentUtils.append(hover, Component.text(name + (value.isEmpty() ? "" : ": ")).decorate(TextDecoration.BOLD));
-                if (!value.isEmpty()) hover = ComponentUtils.append(hover, Component.text(value));
-                first = false;
-            }
-            if (e.getFooter() != null && e.getFooter().getText() != null && !e.getFooter().getText().trim().isEmpty()) {
-                hover = ComponentUtils.append(hover, Component.text((first ? "" : "\n") + e.getFooter().getText()).color(TextColor.color(0xAAAAAA)));
-                first = false;
-            }
-            final String image = e.getImage() != null && e.getImage().getUrl() != null && !e.getImage().getUrl().isEmpty() ? e.getImage().getUrl() : null;
-            if (image != null) {
-                hover = ComponentUtils.append(hover, Component.text((first ? "" : "\n") + Localization.instance().embedImage + ": " + image).color(TextColor.color(0xAAAAAA)));
-            }
-            final String link = e.getUrl() != null && !e.getUrl().isEmpty() ? e.getUrl() : image;
-            Component tag = Component.text("[" + Localization.instance().embed + "]").color(TextColors.DISCORD_BLURPLE).hoverEvent(HoverEvent.showText(hover));
-            if (link != null && (link.startsWith("https://") || link.startsWith("http://"))) tag = tag.clickEvent(ClickEvent.openUrl(link));
             attachmentComponent = ComponentUtils.append(attachmentComponent, Component.text(" "));
-            attachmentComponent = ComponentUtils.append(attachmentComponent, tag);
+            attachmentComponent = ComponentUtils.append(attachmentComponent, embedTag(e));
         }
         for (Sticker s : ev.getMessage().getStickers())
             attachmentComponent = ComponentUtils.append(attachmentComponent, Component.text("\n" + Localization.instance().sticker + ": " + s.getName()));
