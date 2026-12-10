@@ -10,7 +10,7 @@ plugins {
 }
 
 //Build variables
-version = "3.2.1"
+version = "3.2.1-tos"
 group = "de.erdbeerbaerlp.dcintegration.common"
 archivesBaseName = "dcintegration-core"
 
@@ -153,7 +153,6 @@ artifacts {
     archives tasks.shadowJar
 }
 publishing {
- if (project.hasProperty('nexusUser')) { // $GRADLE_USER_HOME/gradle.properties
     publications {
         maven(MavenPublication) {
             groupId = 'de.erdbeerbaerlp'
@@ -161,6 +160,7 @@ publishing {
             from components.java
         }
     }
+ if (project.hasProperty('nexusUser')) { // $GRADLE_USER_HOME/gradle.properties
     repositories {
         maven {
             credentials {// $GRADLE_USER_HOME/gradle.properties
