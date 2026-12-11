@@ -115,7 +115,7 @@ class DiscordEventListener implements EventListener {
                     final boolean hasReply = reply != null;
                     Component out = LegacyComponentSerializer.legacySection().deserialize(hasReply ? Localization.instance().ingame_discordReplyMessage : Localization.instance().ingame_discordMessage);
                     final int memberColor = (ev.getMember() != null ? ev.getMember().getColorRaw() : 0);
-                    final TextReplacementConfig msgReplacer = ComponentUtils.replaceLiteral("%msg%", ComponentUtils.makeURLsClickable(outMsg.replaceText(ComponentUtils.replaceLiteral("\\n", Component.newline()))));
+                    final TextReplacementConfig msgReplacer = ComponentUtils.replaceLiteral("%msg%", linksAsEmbedTags(outMsg.replaceText(ComponentUtils.replaceLiteral("\\n", Component.newline()))));
                     final TextReplacementConfig idReplacer = ComponentUtils.replaceLiteral("%id%", ev.getAuthor().getId());
                     Style.Builder memberStyle = Style.style();
                     if (Configuration.instance().messages.discordRoleColorIngame)
@@ -140,7 +140,7 @@ class DiscordEventListener implements EventListener {
                         out = out.replaceText(ComponentUtils.replaceLiteral("%ruser%", repUser));
                         final String repMsg = MessageUtils.formatEmoteMessage(reply.getMentions().getCustomEmojis(), reply.getContentDisplay());
                         final Component replyMsg = MinecraftSerializer.INSTANCE.serialize(repMsg.replace("\n", "\\n"), DiscordIntegration.mcSerializerOptions);
-                        out = out.replaceText(ComponentUtils.replaceLiteral("%rmsg%", ComponentUtils.makeURLsClickable(replyMsg.replaceText(ComponentUtils.replaceLiteral("\\n", Component.newline())))));
+                        out = out.replaceText(ComponentUtils.replaceLiteral("%rmsg%", linksAsEmbedTags(replyMsg.replaceText(ComponentUtils.replaceLiteral("\\n", Component.newline())))));
                     }
                     out = ComponentUtils.append(out, attachmentComponent);
                     dc.getServerInterface().sendIngameMessage(out);
@@ -190,19 +190,30 @@ class DiscordEventListener implements EventListener {
         return tag;
     }
 
+    // Links in a Discord message show in game as a short [Link] tag: hover shows the link, click opens it
+    private static Component linksAsEmbedTags(final Component in) {
+        return in.replaceText(TextReplacementConfig.builder().match(MessageUtils.URL_PATTERN).replacement(url -> tagFor(Localization.instance().link, url.content(), url.content())).build());
+    }
+
+    private static Component tagFor(final String label, final String url, final String hoverText) {
+        Component tag = Component.text("[" + label + "]").color(TextColors.DISCORD_BLURPLE).hoverEvent(HoverEvent.showText(Component.text(hoverText)));
+        if (url.startsWith("https://") || url.startsWith("http://")) tag = tag.clickEvent(ClickEvent.openUrl(url));
+        return tag;
+    }
+
     private static Component getAttachmentComp(MessageReceivedEvent ev, List<MessageEmbed> embeds) {
         Component attachmentComponent = Component.empty();
-        if (!ev.getMessage().getAttachments().isEmpty()) {
-            attachmentComponent = ComponentUtils.append(attachmentComponent, Component.newline());
-            attachmentComponent = ComponentUtils.append(attachmentComponent, Component.text(Localization.instance().attachment + ":").decorate(TextDecoration.UNDERLINED));
-        }
+        // Each attachment is one short [Embed] tag: hover shows the file name, click opens it
         for (Message.Attachment a : ev.getMessage().getAttachments()) {
-            attachmentComponent = ComponentUtils.append(attachmentComponent, Component.newline());
-            attachmentComponent = ComponentUtils.append(attachmentComponent, Component.text(a.getFileName()).decorate(TextDecoration.UNDERLINED).color(TextColor.color(0x06, 0x45, 0xAD)).clickEvent(ClickEvent.openUrl(a.getUrl())));
+            attachmentComponent = ComponentUtils.append(attachmentComponent, Component.text(" "));
+            attachmentComponent = ComponentUtils.append(attachmentComponent, tagFor(Localization.instance().embed, a.getUrl(), a.getFileName()));
         }
-        // Each embed is one short [Embed] tag: hover shows its contents, click opens its link (or image)
+        // Each embed is one short [Embed] tag: hover shows its contents, click opens its link (or image).
+        // A link preview of a link in the text is skipped: the link itself is already a [Link] tag.
+        final String content = ev.getMessage().getContentRaw();
         for (MessageEmbed e : embeds) {
             if (e.isEmpty()) continue;
+            if (e.getUrl() != null && content.contains(e.getUrl())) continue;
             attachmentComponent = ComponentUtils.append(attachmentComponent, Component.text(" "));
             attachmentComponent = ComponentUtils.append(attachmentComponent, embedTag(e));
         }

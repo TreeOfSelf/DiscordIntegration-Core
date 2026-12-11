@@ -54,6 +54,8 @@ public class Localization {
     public String sticker = "Sticker";
     @TomlComment("Header for Embeds")
     public String embed = "Embed";
+    @TomlComment("Tag shown in game for a link in a Discord message")
+    public String link = "Link";
     @TomlComment("Message shown for embed images")
     public String embedImage = "Image";
     @TomlComment("Message shown for embed messages")
