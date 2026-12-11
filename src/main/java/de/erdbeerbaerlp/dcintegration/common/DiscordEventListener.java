@@ -12,6 +12,7 @@ import dev.vankka.mcdiscordreserializer.minecraft.MinecraftSerializer;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.Message;
+import net.dv8tion.jda.api.entities.EmbedType;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.entities.channel.ChannelType;
@@ -211,12 +212,11 @@ class DiscordEventListener implements EventListener {
             space = true;
             attachmentComponent = ComponentUtils.append(attachmentComponent, tagFor(Localization.instance().embed, a.getUrl(), a.getFileName()));
         }
-        // Each embed is one short [Embed] tag: hover shows its contents, click opens its link (or image).
-        // A link preview of a link in the text is skipped: the link itself is already a [Link] tag.
-        final String content = ev.getMessage().getContentRaw();
+        // Each bot-style (rich) embed is one short [Embed] tag: hover shows its contents, click opens its link (or image).
+        // Link previews are skipped: they come from links in the text, which are already [Link] tags.
         for (MessageEmbed e : embeds) {
             if (e.isEmpty()) continue;
-            if (e.getUrl() != null && content.contains(e.getUrl())) continue;
+            if (e.getType() != EmbedType.RICH) continue;
             if (space) attachmentComponent = ComponentUtils.append(attachmentComponent, Component.text(" "));
             space = true;
             attachmentComponent = ComponentUtils.append(attachmentComponent, embedTag(e));
