@@ -191,9 +191,12 @@ class DiscordEventListener implements EventListener {
         return tag;
     }
 
+    // Only real http:// and https:// links count; a bare name like pvphq.com stays plain text
+    private static final java.util.regex.Pattern HTTP_URL = java.util.regex.Pattern.compile("https?://[^\\s<>\"]*[^\\s<>\".,!?;:)\\]}']", java.util.regex.Pattern.CASE_INSENSITIVE);
+
     // Links in a Discord message show in game as a short [Link] tag: hover shows the link, click opens it
     private static Component linksAsEmbedTags(final Component in) {
-        return in.replaceText(TextReplacementConfig.builder().match(MessageUtils.URL_PATTERN).replacement(url -> tagFor(Localization.instance().link, url.content(), url.content())).build());
+        return in.replaceText(TextReplacementConfig.builder().match(HTTP_URL).replacement(url -> tagFor(Localization.instance().link, url.content(), url.content())).build());
     }
 
     private static Component tagFor(final String label, final String url, final String hoverText) {
