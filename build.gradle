@@ -142,6 +142,11 @@ jar {
         ])
     }
 }
+// String concat as StringBuilder calls (like the upstream release jar), so the Fabric mod's
+// LinkCommandMixin redirect of StringBuilder.append(int) still finds its target
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs += ['-XDstringConcat=inline']
+}
 javadoc {
     options.author()
     options.encoding = 'UTF-8'
