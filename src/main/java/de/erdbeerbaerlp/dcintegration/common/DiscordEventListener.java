@@ -203,9 +203,12 @@ class DiscordEventListener implements EventListener {
 
     private static Component getAttachmentComp(MessageReceivedEvent ev, List<MessageEmbed> embeds) {
         Component attachmentComponent = Component.empty();
+        // A space before a tag only when text or another tag comes before it
+        boolean space = !ev.getMessage().getContentDisplay().isBlank();
         // Each attachment is one short [Embed] tag: hover shows the file name, click opens it
         for (Message.Attachment a : ev.getMessage().getAttachments()) {
-            attachmentComponent = ComponentUtils.append(attachmentComponent, Component.text(" "));
+            if (space) attachmentComponent = ComponentUtils.append(attachmentComponent, Component.text(" "));
+            space = true;
             attachmentComponent = ComponentUtils.append(attachmentComponent, tagFor(Localization.instance().embed, a.getUrl(), a.getFileName()));
         }
         // Each embed is one short [Embed] tag: hover shows its contents, click opens its link (or image).
@@ -214,7 +217,8 @@ class DiscordEventListener implements EventListener {
         for (MessageEmbed e : embeds) {
             if (e.isEmpty()) continue;
             if (e.getUrl() != null && content.contains(e.getUrl())) continue;
-            attachmentComponent = ComponentUtils.append(attachmentComponent, Component.text(" "));
+            if (space) attachmentComponent = ComponentUtils.append(attachmentComponent, Component.text(" "));
+            space = true;
             attachmentComponent = ComponentUtils.append(attachmentComponent, embedTag(e));
         }
         for (Sticker s : ev.getMessage().getStickers())
